@@ -67,6 +67,8 @@ DEFAULT_DATA_DIRECTORY = "replay-canary-data"
 DEFAULT_BENCHMARK_SUITES = ("renaissance", "dacapo", "scala-dacapo")
 #: Number of recording runs per workload by default.
 DEFAULT_RECORD_RUNS = 1
+#: Maximum duration in seconds of each recording run by default.
+DEFAULT_RECORD_TIMEOUT_SECONDS = 600
 #: Number of recent profiles kept for hot-method selection by default.
 DEFAULT_HOT_WINDOW_SIZE = 30
 #: Minimum share of samples needed for a method to be hot by default.
@@ -113,6 +115,8 @@ class RecordConfig:
     hot_window_size: int
     #: Minimum share of samples needed for a method to be hot.
     hot_method_threshold: Decimal
+    #: Maximum duration in seconds of each recording run.
+    timeout_seconds: int = DEFAULT_RECORD_TIMEOUT_SECONDS
 
 
 @dataclass(frozen=True)
@@ -163,6 +167,7 @@ _ALLOWED: dict[str, set[str]] = {
         "runs",
         "hot_window_size",
         "hot_method_threshold",
+        "timeout_seconds",
     },
     "replay": {"iterations", "retired_instruction_event"},
     "compare": {f"{name}_threshold" for name, _ in TRACKED_THRESHOLDS},
@@ -242,6 +247,11 @@ def load_config(
     runs = _positive_int(
         record.get("runs", DEFAULT_RECORD_RUNS), "record.runs", config_path
     )
+    timeout_seconds = _positive_int(
+        record.get("timeout_seconds", DEFAULT_RECORD_TIMEOUT_SECONDS),
+        "record.timeout_seconds",
+        config_path,
+    )
     window_size = _positive_int(
         record.get("hot_window_size", DEFAULT_HOT_WINDOW_SIZE),
         "record.hot_window_size",
@@ -284,6 +294,7 @@ def load_config(
             runs=runs,
             hot_window_size=window_size,
             hot_method_threshold=threshold,
+            timeout_seconds=timeout_seconds,
         ),
         replay=ReplayConfig(
             iterations=iterations,

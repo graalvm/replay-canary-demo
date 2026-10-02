@@ -131,6 +131,11 @@ def create_parser() -> argparse.ArgumentParser:
         help="override the number of recent profiles in the hot-method window",
     )
     record.add_argument(
+        "--timeout-seconds",
+        type=_positive_integer,
+        help="override the maximum duration in seconds of each recording run",
+    )
+    record.add_argument(
         "--hot-method-threshold",
         type=_threshold,
         help="override the minimum sample share for selecting hot methods",
@@ -231,6 +236,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
                     else config.record.hot_method_threshold
                 ),
                 jvm_args=tuple(namespace.jvm_arg or ()),
+                timeout_seconds=(
+                    namespace.timeout_seconds
+                    if namespace.timeout_seconds is not None
+                    else config.record.timeout_seconds
+                ),
             )
             record_result = RecordService(
                 CompilerEnvironmentLoader(git, mx),

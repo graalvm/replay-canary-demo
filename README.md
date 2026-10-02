@@ -166,6 +166,7 @@ directory = "replay-canary-data"
 [record]
 benchmark_suites = ["renaissance", "dacapo", "scala-dacapo"]
 runs = 1
+timeout_seconds = 600
 hot_window_size = 30
 hot_method_threshold = "0.001"
 
@@ -180,19 +181,20 @@ target_code_size_threshold = "0.02"
 ```
 
 `replay-canary.toml` contains local paths and experiment defaults and is ignored
-by Git.
-Relative paths are resolved from the directory containing the configuration
-file. Use `--config PATH` to select a different configuration file.
+by Git. Relative paths are resolved from the directory containing the
+configuration file. Use `--config PATH` to select a different configuration file.
 
 The recording settings select the benchmark suites included in a corpus, the
-number of recording runs per workload, and the rolling hot-method policy.
-Use the global `--graal-repository PATH` option to override `[graal].repository`
-for one command. The replay iteration count includes the warmup iteration.
+number of recording runs per workload, the timeout per recording run, and the
+hot-method selection policy.
+
+The replay iteration count includes the warmup iteration.
 `replay.retired_instruction_event` selects the PAPI event interpreted as the
 retired-instruction count. The default event is `PAPI_TOT_INS`.
-Comparison thresholds are relative fractions, so `0.03` means 3%. They
-determine which metric changes appear in the comparison summary but do not
-affect the command's exit status.
+
+Comparison thresholds are relative fractions, so `0.03` means 3%. They determine
+which metric changes appear in the comparison summary but do not affect the
+command's exit status.
 
 The replay canary looks for configuration in this order:
 
@@ -201,6 +203,8 @@ The replay canary looks for configuration in this order:
 3. built-in defaults.
 
 Command-line options override values loaded from the configuration file.
+Use the global `--graal-repository PATH` option to override `graal.repository`
+for one command.
 
 ## Local data
 
@@ -297,8 +301,8 @@ uv run replay-canary \
 `--workload SUITE:WORKLOAD` may be repeated. When present, it overrides the
 configured benchmark-suite selection and records only the listed workloads.
 For temporary experiments, `--benchmark-suite`, `--runs`,
-`--hot-window-size`, and `--hot-method-threshold` override their corresponding
-TOML defaults.
+`--timeout-seconds`, `--hot-window-size`, and `--hot-method-threshold` override
+their corresponding TOML defaults.
 
 Pass additional arguments to recorded benchmark JVMs with repeatable
 `--jvm-arg` options:

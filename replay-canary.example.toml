@@ -10,6 +10,7 @@ directory = "replay-canary-data"
 [record]
 benchmark_suites = ["renaissance", "dacapo", "scala-dacapo"]
 runs = 1
+timeout_seconds = 600
 hot_window_size = 30
 hot_method_threshold = "0.001"
 

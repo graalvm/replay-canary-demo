@@ -155,6 +155,7 @@ class FakeRunner:
         self.replay_extensions = replay_extensions
         self.create_experiment = create_experiment
         self.commands: list[tuple[str, ...]] = []
+        self.timeout_seconds: float | None = None
         self.run_workspaces_seen: list[set[str]] = []
 
     def timed(
@@ -169,6 +170,7 @@ class FakeRunner:
     ) -> ProcessResult:
         normalized = tuple(command)
         self.commands.append(normalized)
+        self.timeout_seconds = timeout_seconds
         self.run_workspaces_seen.append(
             {path.name for path in cwd.parent.parent.iterdir() if path.is_dir()}
         )
@@ -201,6 +203,7 @@ def request(
     suites: tuple[str, ...] = ("suite",),
     workloads: tuple[BenchmarkName, ...] = (BenchmarkName("suite", "one"),),
     jvm_args: tuple[str, ...] = (),
+    timeout_seconds: int = 600,
 ) -> RecordRequest:
     return RecordRequest(
         label="test-corpus",
@@ -210,6 +213,7 @@ def request(
         hot_window_size=3,
         hot_method_threshold=Decimal("0.1"),
         jvm_args=jvm_args,
+        timeout_seconds=timeout_seconds,
     )
 
 
@@ -394,6 +398,18 @@ def test_additional_jvm_arguments_precede_launcher_and_are_stored(
     assert command.index(jvm_args[1]) < command.index("-jar")
     parameters = result.manifest.recording_parameters
     assert parameters.jvm_args == jvm_args
+
+
+def test_recording_timeout_is_applied_and_stored(tmp_path: Path) -> None:
+    """Pass the selected timeout to the runner and store it in the corpus."""
+
+    runner = FakeRunner()
+    service, corpora, _ = create_service(tmp_path, FakeMx(), runner)
+
+    service.record(request(timeout_seconds=1200))
+
+    assert runner.timeout_seconds == 1200
+    assert corpora.resolve("test-corpus").recording_parameters.timeout_seconds == 1200
 
 
 def test_duplicate_workload_selection_is_rejected(tmp_path: Path) -> None:

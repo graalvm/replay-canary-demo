@@ -56,6 +56,7 @@ from replay_canary.adapters.local_store import (
     read_json,
 )
 from replay_canary.adapters.process import ProcessResult
+from replay_canary.config import DEFAULT_RECORD_TIMEOUT_SECONDS
 from replay_canary.errors import RecordingError, ReplayCanaryError
 from replay_canary.model.benchmark import BenchmarkName, BenchmarkSuite
 from replay_canary.model.common import IdentityFactory, ProcessOutcome, ProcessStatus
@@ -76,8 +77,6 @@ from replay_canary.services.compiler import (
 
 #: Profile sampling frequency in hertz.
 DEFAULT_SAMPLING_FREQUENCY = 10_000
-#: Maximum duration of one recording run.
-DEFAULT_RECORD_TIMEOUT_SECONDS = 600
 #: Java heap size used while recording.
 DEFAULT_RECORD_HEAP_SIZE = "12g"
 
@@ -156,6 +155,8 @@ class RecordRequest:
     hot_method_threshold: Decimal
     #: Additional JVM arguments used while recording, in command-line order.
     jvm_args: tuple[str, ...] = ()
+    #: Maximum duration in seconds of each recording run.
+    timeout_seconds: int = DEFAULT_RECORD_TIMEOUT_SECONDS
 
 
 @dataclass(frozen=True)
@@ -294,7 +295,7 @@ class RecordService:
                     hot_window_size=request.hot_window_size,
                     hot_method_threshold=request.hot_method_threshold,
                     sampling_frequency=DEFAULT_SAMPLING_FREQUENCY,
-                    timeout_seconds=DEFAULT_RECORD_TIMEOUT_SECONDS,
+                    timeout_seconds=request.timeout_seconds,
                     heap_size=DEFAULT_RECORD_HEAP_SIZE,
                     jvm_args=request.jvm_args,
                 ),
@@ -444,7 +445,7 @@ class RecordService:
         process = self._runner.timed(
             command,
             cwd=run_work / "process",
-            timeout_seconds=DEFAULT_RECORD_TIMEOUT_SECONDS,
+            timeout_seconds=request.timeout_seconds,
             log_path=log_path,
         )
         if process.timed_out or process.exit_code != 0:
@@ -600,6 +601,12 @@ def _validate_request(request: RecordRequest) -> None:
 
     if min(request.runs, request.hot_window_size) < 1:
         raise RecordingError("record runs and hot-window size must be positive")
+    if (
+        isinstance(request.timeout_seconds, bool)
+        or not isinstance(request.timeout_seconds, int)
+        or request.timeout_seconds < 1
+    ):
+        raise RecordingError("record timeout must be a positive integer in seconds")
     if not request.hot_method_threshold.is_finite() or not (
         Decimal(0) <= request.hot_method_threshold <= Decimal(1)
     ):
