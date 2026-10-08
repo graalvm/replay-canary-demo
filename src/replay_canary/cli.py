@@ -258,7 +258,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 record_result.failed_runs,
                 record_result.replayable_compilations,
             )
-            return 1 if record_result.partial else 0
+            return 0
         if namespace.command == "replay":
             repository = require_graal_repository(config)
             logger.info("Graal repository: %s", repository)

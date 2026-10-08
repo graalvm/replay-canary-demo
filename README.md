@@ -288,6 +288,12 @@ new corpus. Existing corpora are never modified.
 
 The package provides bootstrap profiles for DaCapo, Scala DaCapo, and
 Renaissance to seed hot-method windows that do not yet have local history.
+Without a bootstrap profile or local history for a workload, its first
+recording run seeds the hot-method window and is not expected to produce
+replay files. Record the workload again to use the updated window.
+
+`record` exits with status 0 if at least one run produces a usable profile,
+even if other runs fail or time out.
 
 For a quicker end-to-end test, restrict the corpus to one workload:
 
@@ -419,11 +425,6 @@ mx -p <graal-repository>/compiler clean --all
 
 If `mx` reports that it is too old, check out the required version tag in the
 `mx` repository, then rerun the build.
-
-A newly published corpus may contain no replay files when its hot-method
-windows do not yet contain enough history. This is valid: successful profiling
-advances the separately stored windows for later recordings. Record the
-workload again to create a corpus from the updated window.
 
 Failed commands retain their invocation directory under
 `replay-canary-data/work/` and include that path in the error message. The tool

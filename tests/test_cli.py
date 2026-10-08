@@ -47,7 +47,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from replay_canary.cli import _log_comparison_result, create_parser
+from replay_canary.cli import _log_comparison_result, create_parser, main
 from replay_canary.logging import configure_logging
 from replay_canary.services.compare import CompareResult
 
@@ -95,6 +95,40 @@ def test_record_rejects_empty_additional_argument() -> None:
         create_parser().parse_args(("record", "--jvm-arg="))
 
     assert exit_info.value.code == 2
+
+
+@pytest.mark.parametrize("failed_runs", [0, 1])
+def test_record_returns_zero_for_a_published_corpus(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_runs: int
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "compiler").mkdir()
+    (tmp_path / "vm").mkdir()
+    result = Mock()
+    result.successful_profiles = 1
+    result.failed_runs = failed_runs
+    result.replayable_compilations = 7
+    result.partial = failed_runs > 0
+    service = Mock()
+    service.record.return_value = result
+    monkeypatch.setattr("replay_canary.cli.RecordService", Mock(return_value=service))
+    logger = Mock()
+    monkeypatch.setattr(
+        "replay_canary.cli.configure_logging", Mock(return_value=logger)
+    )
+
+    status = main(
+        ("--graal-repository", str(tmp_path), "--data-dir", str(tmp_path), "record")
+    )
+
+    assert status == 0
+    service.record.assert_called_once()
+    logger.info.assert_any_call(
+        "recorded %d profiles, %d failures, %d replayable compilations",
+        1,
+        failed_runs,
+        7,
+    )
 
 
 def test_global_graal_repository_override_is_parsed() -> None:
